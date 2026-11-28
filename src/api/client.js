@@ -16,8 +16,10 @@ export const demoStore = {
   isDemo: () => !!localStorage.getItem(DEMO_ROLE_KEY),
 };
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || "").trim().replace(/\/+$/, "");
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "",
+  baseURL: API_BASE_URL,
   timeout: 65000,
 });
 
