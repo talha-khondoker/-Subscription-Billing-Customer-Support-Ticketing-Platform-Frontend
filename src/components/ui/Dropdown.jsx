@@ -2,8 +2,9 @@ import { useEffect, useId, useRef, useState } from "react";
 
 /**
  * Viewport-aware Popover Dropdown (button-revealing-a-panel pattern).
- * Uses the native Popover API (`popover="auto"`) with CSS Anchor Positioning
- * and a bounding-rect fallback for browsers without `position-area`.
+ * Uses the native Popover API (`popover="auto"`) with explicit CSS Anchor
+ * Positioning (`anchor-name` / `position-anchor` + `position-area`) and a
+ * bounding-rect fallback so it never strands at (0, 0).
  */
 export function Dropdown({
   trigger,
@@ -13,12 +14,12 @@ export function Dropdown({
   className = "",
 }) {
   const id = useId();
+  const anchorName = `--dd-${id.replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const triggerRef = useRef(null);
   const panelRef = useRef(null);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    // Conditionally load popover polyfill only when native support is missing
     if (typeof HTMLElement !== "undefined" && !Object.hasOwn(HTMLElement.prototype, "popover")) {
       import("@oddbird/popover-polyfill").catch(() => {});
     }
@@ -29,8 +30,7 @@ export function Dropdown({
     const triggerEl = triggerRef.current;
     if (!panel || !triggerEl) return;
 
-    const positionFallback = () => {
-      if (typeof CSS !== "undefined" && CSS.supports("position-area", "block-end")) return;
+    const applyFallbackPosition = () => {
       const tr = triggerEl.getBoundingClientRect();
       const pr = panel.getBoundingClientRect();
       const pad = 8;
@@ -40,6 +40,7 @@ export function Dropdown({
       }
       let left = align === "end" ? tr.right - pr.width : tr.left;
       left = Math.max(pad, Math.min(left, window.innerWidth - pr.width - pad));
+      panel.style.positionArea = "none";
       panel.style.position = "fixed";
       panel.style.margin = "0";
       panel.style.inset = "auto";
@@ -51,13 +52,51 @@ export function Dropdown({
       const isNowOpen = e.newState === "open";
       setOpen(isNowOpen);
       if (isNowOpen) {
-        requestAnimationFrame(positionFallback);
+        requestAnimationFrame(() => {
+          const supportsAnchor =
+            typeof CSS !== "undefined" &&
+            CSS.supports("position-area", "block-end") &&
+            CSS.supports("anchor-name", "--a");
+
+          if (!supportsAnchor) {
+            applyFallbackPosition();
+            return;
+          }
+
+          // Safety check: if browser failed to tether (e.g. inside transformed ancestor), fall back cleanly
+          const pr = panel.getBoundingClientRect();
+          const tr = triggerEl.getBoundingClientRect();
+          if (Math.abs(pr.top) < 2 && Math.abs(pr.left) < 2 && tr.bottom > 10) {
+            applyFallbackPosition();
+          }
+        });
+      } else {
+        panel.style.positionArea = "";
+        panel.style.top = "";
+        panel.style.left = "";
       }
     };
 
     panel.addEventListener("toggle", onToggle);
     return () => panel.removeEventListener("toggle", onToggle);
   }, [align]);
+
+  const toggle = () => {
+    const panel = panelRef.current;
+    const triggerEl = triggerRef.current;
+    if (!panel) return;
+    if (panel.matches(":popover-open")) {
+      panel.hidePopover?.();
+    } else if (typeof panel.showPopover === "function") {
+      try {
+        panel.showPopover({ source: triggerEl });
+      } catch {
+        panel.showPopover();
+      }
+    } else {
+      setOpen((v) => !v);
+    }
+  };
 
   const close = () => {
     try {
@@ -71,16 +110,9 @@ export function Dropdown({
     <div className={`relative inline-block ${className}`}>
       <div
         ref={triggerRef}
+        style={{ anchorName }}
         className="inline-flex"
-        onClick={() => {
-          const panel = panelRef.current;
-          if (!panel) return;
-          if (typeof panel.togglePopover === "function") {
-            panel.togglePopover();
-          } else {
-            setOpen((v) => !v);
-          }
-        }}
+        onClick={toggle}
       >
         {typeof trigger === "function" ? trigger({ open, popoverId: id }) : trigger}
       </div>
@@ -89,6 +121,8 @@ export function Dropdown({
         ref={panelRef}
         id={id}
         popover="auto"
+        data-align={align}
+        style={{ positionAnchor: anchorName }}
         className={`anchored-dropdown ${widthClass} rounded-xl border border-[#E2E8F0] bg-white p-1.5 text-sm text-[#0F172A] shadow-lg`}
         onClick={(e) => {
           if (e.target.closest("[data-dropdown-close='true']")) close();

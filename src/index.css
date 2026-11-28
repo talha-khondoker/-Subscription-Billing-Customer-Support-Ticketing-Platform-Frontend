@@ -84,6 +84,10 @@ dialog::backdrop {
     position-area: block-end span-inline-start;
     position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
   }
+
+  [popover].anchored-dropdown[data-align="start"] {
+    position-area: block-end span-inline-end;
+  }
 }
 
 /* Forced colors support for High Contrast mode */

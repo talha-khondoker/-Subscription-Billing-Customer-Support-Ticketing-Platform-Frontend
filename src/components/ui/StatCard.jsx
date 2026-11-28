@@ -28,11 +28,11 @@ export function StatCard({
       } ${className}`}
     >
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="text-xs font-medium text-[#64748B] uppercase tracking-wider truncate">
+        <div className="min-w-0 flex-1">
+          <div className="text-xs font-medium text-[#64748B] uppercase tracking-wider leading-snug">
             {title}
           </div>
-          <div className="mt-1.5 text-2xl font-bold tracking-tight text-[#0F172A] tabular-nums truncate">
+          <div className="mt-1.5 text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A] tabular-nums break-words">
             {value}
           </div>
         </div>
