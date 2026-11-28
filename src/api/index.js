@@ -24,7 +24,7 @@ export const orgApi = {
   publicList: () => data(api.get(`${V1}/organizations/public`)),
   me: () => data(api.get(`${V1}/organizations/me`)),
   updateMine: (body) => data(api.patch(`${V1}/organizations/me`, body)),
-  create: (body) => data(api.post(`${V1}/organizations`, body)),
+  create: (body) => data(api.post(`${V1}/reg-organizations`, body)),
   update: (id, body) => data(api.patch(`${V1}/organizations/${id}`, body)),
 };
 
