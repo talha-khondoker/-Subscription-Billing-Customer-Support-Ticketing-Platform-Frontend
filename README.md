@@ -1,35 +1,91 @@
 # SubFlow Frontend
 
-React 18 + Vite + Tailwind CSS v4 + daisyUI v5 + React Router + TanStack Query.
+Multi-tenant Subscription Billing & Customer Support Ticketing web application built with **React 18**, **Vite 6**, **Tailwind CSS v4**, **daisyUI v5**, **React Router v6**, **TanStack Query v5**, and **Axios**.
 
-## Run
+---
+
+## Folder Structure
+
+```text
+frontend/
+├── public/
+│   └── _redirects           # Netlify SPA fallback (/* /index.html 200)
+├── src/
+│   ├── api/                 # Axios client + domain API modules
+│   │   ├── admin.api.js
+│   │   ├── auth.api.js
+│   │   ├── billing.api.js
+│   │   ├── client.js
+│   │   ├── index.js
+│   │   └── support.api.js
+│   ├── components/
+│   │   ├── common/          # Reusable UI primitives & ProtectedRoute
+│   │   └── layout/          # Public navbar/footer & AuthShell
+│   ├── constants/           # Shared role & status enums
+│   ├── context/             # AuthContext
+│   ├── hooks/               # useTheme (dark/light persistence)
+│   ├── layouts/             # DashboardLayout
+│   ├── pages/               # Domain-grouped pages (home, auth, dashboard, billing, support, admin, platform, account, errors)
+│   ├── routes/              # AppRoutes.jsx
+│   ├── utils/               # Currency, UTC date & error formatters
+│   ├── App.jsx
+│   ├── index.css
+│   └── main.jsx
+├── .env.example
+├── .gitignore
+├── Dockerfile
+├── index.html
+├── netlify.toml
+├── nginx.conf
+├── package.json
+├── STRUCTURE.txt
+└── vite.config.js
+```
+
+---
+
+## Environment Variables
+
+Copy `.env.example` to `.env` for production builds (leave `VITE_API_URL` empty in local development to use the Vite dev proxy):
+
+| Variable | Description | Default / Example |
+| :--- | :--- | :--- |
+| `VITE_API_URL` | Backend base URL for deployed frontend | `https://subscription-billing-customer-support.onrender.com` |
+| `VITE_CURRENCY` | Display currency code | `USD` |
+| `VITE_BACKEND_URL` | Vite dev proxy target (`vite.config.js`) | `http://localhost:8000` |
+
+---
+
+## Local Development
 
 ```bash
 npm install
 npm run dev        # http://localhost:5173
 ```
 
-Start the FastAPI backend on http://localhost:8000 first. Vite proxies `/api` to it, so CORS is not needed in development.
-To point at another backend: `VITE_BACKEND_URL=http://host:port npm run dev`.
+Start the FastAPI backend on `http://localhost:8000` first. Vite proxies `/api` and `/health` to it automatically so CORS is not required locally.
 
-## Accounts and sign-up
+---
 
-- `/register` has two tabs: **customer** (pick your organization from a list) and **organization**
-  (creates the organization and its admin). After sign-up you are signed in automatically.
-- `/profile` (every role): see and edit your details, change your password; Org Admins also edit the organization name.
-- Demo accounts (after `python -m scripts.reset_db` in the backend), password `Password123!`:
-  superadmin@subflow.test, admin@acme.test, agent1@acme.test, customer1@acme.test.
+## Production Build & Deployment
 
-## Roles and pages
+### Netlify
+- `netlify.toml` and `public/_redirects` configure `npm run build` (`dist/`) and SPA fallback routing (`/* /index.html 200`).
+- Set `VITE_API_URL` in Netlify Environment Variables, and ensure the backend `CORS_ORIGINS` includes your Netlify origin.
 
-| Role | Pages |
-|---|---|
-| super_admin | Dashboard, Organizations, Audit logs |
-| org_admin | Dashboard, Plans, Subscriptions, Customers (+detail), Tickets, Agents, SLA policies, Audit logs, Notifications |
-| agent | Dashboard, Tickets (+billing context, internal notes), Customers, Notifications |
-| customer | Dashboard, Plans (subscribe), My subscription (change/pause/resume/cancel), Tickets, Notifications |
+### Docker
+```bash
+docker build --build-arg VITE_API_URL=https://your-backend.onrender.com -t subflow-frontend .
+docker run -p 8080:80 subflow-frontend
+```
 
-## Backend notes
+---
 
-All 66 API calls in `src/api/index.js` match the routes in the backend OpenAPI. In development the Vite proxy
-sends `/api` to `http://localhost:8000`, so no CORS setup is needed.
+## Roles & Features
+
+| Role | Access |
+| :--- | :--- |
+| **Super Admin** | Platform dashboard, Organizations, Audit logs, Profile |
+| **Org Admin** | Business dashboard, Plans, Subscriptions, Customers, Invoices, Payments/Refunds, Tickets, Agents, SLA policies, Audit logs, Demo tools |
+| **Support Agent** | Agent dashboard, Ticket queue + Billing-to-Ticket context, Customers, Subscriptions, Invoices, Payments, Plans, Notifications |
+| **Customer** | Customer dashboard, Plans, My subscription (Proration preview, Change plan, Pause/Resume, Cancel with reason), Invoices (+ Print/Save PDF), Payments, Support tickets, Notifications |

@@ -1,0 +1,73 @@
+Subscription-Billing-Customer-Support-Ticketing-Platform-Frontend/
+├── public/
+│   └── _redirects           # Netlify SPA fallback
+├── src/
+│   ├── api/                 # Modular Axios API clients by domain
+│   │   ├── admin.api.js
+│   │   ├── auth.api.js
+│   │   ├── billing.api.js
+│   │   ├── client.js
+│   │   ├── index.js
+│   │   └── support.api.js
+│   ├── components/
+│   │   ├── common/          # Reusable UI primitives & route guards
+│   │   │   ├── ProtectedRoute.jsx
+│   │   │   └── ui.jsx
+│   │   └── layout/          # Public navbar/footer & auth split shell
+│   │       ├── AuthShell.jsx
+│   │       └── SiteChrome.jsx
+│   ├── constants/
+│   │   └── enums.js
+│   ├── context/
+│   │   └── AuthContext.jsx
+│   ├── hooks/
+│   │   ├── useDebounce.js
+│   │   └── useTheme.js
+│   ├── layouts/
+│   │   └── DashboardLayout.jsx
+│   ├── pages/               # Domain-grouped pages
+│   │   ├── account/
+│   │   │   └── Profile.jsx
+│   │   ├── admin/
+│   │   │   ├── AdminTools.jsx
+│   │   │   ├── Agents.jsx
+│   │   │   ├── AuditLogs.jsx
+│   │   │   ├── Customers.jsx
+│   │   │   └── SlaPolicies.jsx
+│   │   ├── auth/
+│   │   │   ├── Login.jsx
+│   │   │   └── Register.jsx
+│   │   ├── billing/
+│   │   │   ├── Invoices.jsx
+│   │   │   ├── Payments.jsx
+│   │   │   ├── Plans.jsx
+│   │   │   └── Subscriptions.jsx
+│   │   ├── dashboard/
+│   │   │   └── Dashboard.jsx
+│   │   ├── errors/
+│   │   │   └── NotFound.jsx
+│   │   ├── home/
+│   │   │   └── Home.jsx
+│   │   ├── platform/
+│   │   │   └── Organizations.jsx
+│   │   └── support/
+│   │       ├── Notifications.jsx
+│   │       ├── TicketDetail.jsx
+│   │       └── Tickets.jsx
+│   ├── routes/
+│   │   └── AppRoutes.jsx
+│   ├── utils/
+│   │   └── format.js
+│   ├── App.jsx
+│   ├── index.css
+│   └── main.jsx
+├── .env.example
+├── .gitignore
+├── Dockerfile
+├── index.html
+├── netlify.toml
+├── nginx.conf
+├── package.json
+├── README.md
+├── STRUCTURE.txt
+└── vite.config.js

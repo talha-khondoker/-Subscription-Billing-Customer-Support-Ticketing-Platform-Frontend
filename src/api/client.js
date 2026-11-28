@@ -1,6 +1,7 @@
 import axios from "axios";
 
 const TOKEN_KEY = "subflow_token";
+const DEMO_ROLE_KEY = "subflow_demo_role";
 
 export const tokenStore = {
   get: () => localStorage.getItem(TOKEN_KEY),
@@ -8,7 +9,17 @@ export const tokenStore = {
   clear: () => localStorage.removeItem(TOKEN_KEY),
 };
 
-const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || "" });
+export const demoStore = {
+  getRole: () => localStorage.getItem(DEMO_ROLE_KEY),
+  setRole: (role) => localStorage.setItem(DEMO_ROLE_KEY, role),
+  clear: () => localStorage.removeItem(DEMO_ROLE_KEY),
+  isDemo: () => !!localStorage.getItem(DEMO_ROLE_KEY),
+};
+
+const api = axios.create({
+  baseURL: import.meta.env.VITE_API_URL || "",
+  timeout: 65000,
+});
 
 api.interceptors.request.use((config) => {
   const token = tokenStore.get();
@@ -19,8 +30,8 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (r) => r,
   (error) => {
-    // Expired / invalid token -> back to login (but not for the login call itself)
-    if (error.response?.status === 401 && !error.config.url.includes("/auth/login")) {
+    const url = error.config?.url || "";
+    if (!demoStore.isDemo() && error.response?.status === 401 && !url.includes("/auth/login")) {
       tokenStore.clear();
       if (window.location.pathname !== "/login") window.location.href = "/login";
     }

@@ -39,5 +39,7 @@ export function errorMessage(err) {
   const detail = err?.response?.data?.detail;
   if (typeof detail === "string") return detail;
   if (Array.isArray(detail)) return detail.map((d) => `${d.loc?.slice(-1)[0] ?? ""}: ${d.msg}`).join(", ");
+  if (err?.code === "ECONNABORTED") return "Request timed out. The server may be waking up—please try again.";
+  if (err?.message === "Network Error") return "Cannot reach the server. Please check your connection or try again in a moment.";
   return err?.message || "Something went wrong";
 }

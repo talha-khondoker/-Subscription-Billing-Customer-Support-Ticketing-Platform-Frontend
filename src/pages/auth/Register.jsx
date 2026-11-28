@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { Building2, Eye, EyeOff, Lock, Mail, User } from "lucide-react";
 import toast from "react-hot-toast";
 import { authApi, orgApi } from "../../api";
 import { useAuth } from "../../context/AuthContext";
-import AuthShell from "../../components/AuthShell";
+import AuthShell from "../../components/layout/AuthShell";
+import { Button, Input, Select, Tabs } from "../../components/ui";
 import { errorMessage } from "../../utils/format";
 
 function strength(p) {
@@ -15,33 +17,47 @@ function strength(p) {
   if (/[^A-Za-z0-9]/.test(p)) n++;
   return n;
 }
-const LEVELS = [["Too weak", "progress-error"], ["Weak", "progress-error"], ["Fair", "progress-warning"], ["Good", "progress-info"], ["Strong", "progress-success"]];
 
-const Input = ({ icon, ...props }) => (
-  <label className="input input-bordered flex items-center gap-2 w-full">
-    <span>{icon}</span>
-    <input className="grow" {...props} />
-  </label>
-);
+const LEVELS = [
+  ["Too weak", "bg-[#DC2626]"],
+  ["Weak", "bg-[#DC2626]"],
+  ["Fair", "bg-[#D97706]"],
+  ["Good", "bg-[#2563EB]"],
+  ["Strong", "bg-[#16A34A]"],
+];
 
 export default function Register() {
   const navigate = useNavigate();
   const { user, login } = useAuth();
-  const [kind, setKind] = useState("customer"); // "customer" | "organization"
-  const [f, setF] = useState({ full_name: "", email: "", password: "", confirm: "", organization_id: "", organization_name: "" });
+  const [kind, setKind] = useState("customer");
+  const [f, setF] = useState({
+    full_name: "",
+    email: "",
+    password: "",
+    confirm: "",
+    organization_id: "",
+    organization_name: "",
+  });
   const [show, setShow] = useState(false);
   const [terms, setTerms] = useState(false);
   const [busy, setBusy] = useState(false);
   const [shake, setShake] = useState(false);
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
-  const orgs = useQuery({ queryKey: ["public-orgs"], queryFn: orgApi.publicList, enabled: kind === "customer" });
+  const orgs = useQuery({
+    queryKey: ["public-orgs"],
+    queryFn: orgApi.publicList,
+    enabled: kind === "customer",
+  });
 
   if (user) return <Navigate to="/dashboard" replace />;
 
   const score = strength(f.password);
   const match = f.confirm.length > 0 && f.password === f.confirm;
-  const valid = f.password.length >= 8 && f.password.length <= 72 && f.password === f.confirm && terms &&
+  const valid =
+    f.password.length >= 8 &&
+    f.password.length <= 72 &&
+    f.password === f.confirm &&
+    terms &&
     (kind === "customer" ? !!f.organization_id : f.organization_name.trim().length >= 2);
 
   const submit = async (e) => {
@@ -50,15 +66,22 @@ export default function Register() {
     setBusy(true);
     try {
       if (kind === "customer") {
-        await authApi.register({ full_name: f.full_name, email: f.email, password: f.password, organization_id: Number(f.organization_id) });
+        await authApi.register({
+          full_name: f.full_name,
+          email: f.email,
+          password: f.password,
+          organization_id: Number(f.organization_id),
+        });
       } else {
         await authApi.registerOrganization({
-          organization_name: f.organization_name, admin_full_name: f.full_name,
-          admin_email: f.email, admin_password: f.password,
+          organization_name: f.organization_name,
+          admin_full_name: f.full_name,
+          admin_email: f.email,
+          admin_password: f.password,
         });
       }
-      await login(f.email, f.password); // sign in right away
-      toast.success(kind === "customer" ? "Welcome! Your account is ready." : "Your organization is ready. Next, create your plans.");
+      await login(f.email, f.password);
+      toast.success(kind === "customer" ? "Account created!" : "Organization workspace created!");
       navigate("/dashboard");
     } catch (err) {
       toast.error(errorMessage(err));
@@ -70,54 +93,128 @@ export default function Register() {
   };
 
   return (
-    <AuthShell title="Create your account" subtitle="Choose how you want to use SubFlow" shake={shake}>
-      <div role="tablist" className="tabs tabs-box grid grid-cols-2">
-        <button type="button" role="tab" className={`tab ${kind === "customer" ? "tab-active" : ""}`} onClick={() => setKind("customer")}>👤 I'm a customer</button>
-        <button type="button" role="tab" className={`tab ${kind === "organization" ? "tab-active" : ""}`} onClick={() => setKind("organization")}>🏢 I'm an organization</button>
-      </div>
-      <p className="text-xs text-base-content/60">
-        {kind === "customer" ? "Join an organization to manage your subscription, invoices and support tickets." : "Create your organization and its admin account to sell plans and run support."}
-      </p>
+    <AuthShell title="Create your account" subtitle="Select your workspace role to get started" shake={shake}>
+      <div className="space-y-4">
+        <Tabs
+          active={kind}
+          onChange={setKind}
+          className="w-full grid grid-cols-2"
+          tabs={[
+            { value: "customer", label: "Customer", icon: <User className="size-3.5" /> },
+            { value: "organization", label: "Organization", icon: <Building2 className="size-3.5" /> },
+          ]}
+        />
 
-      <form onSubmit={submit} className="space-y-3">
-        {kind === "organization" && (
-          <Input icon="🏢" placeholder="Organization name" required minLength={2} value={f.organization_name} onChange={set("organization_name")} />
-        )}
-        <Input icon="👤" placeholder={kind === "organization" ? "Your full name (admin)" : "Full name"} required autoFocus value={f.full_name} onChange={set("full_name")} />
-        <Input icon="✉️" type="email" placeholder="Email address" required value={f.email} onChange={set("email")} />
+        <form onSubmit={submit} className="space-y-3.5">
+          {kind === "organization" && (
+            <Input
+              label="Organization Name"
+              required
+              minLength={2}
+              leftIcon={<Building2 className="size-4" />}
+              value={f.organization_name}
+              onChange={(e) => setF({ ...f, organization_name: e.target.value })}
+            />
+          )}
+          <Input
+            label={kind === "organization" ? "Admin Full Name" : "Full Name"}
+            required
+            autoFocus
+            leftIcon={<User className="size-4" />}
+            value={f.full_name}
+            onChange={(e) => setF({ ...f, full_name: e.target.value })}
+          />
+          <Input
+            label="Email Address"
+            type="email"
+            required
+            leftIcon={<Mail className="size-4" />}
+            value={f.email}
+            onChange={(e) => setF({ ...f, email: e.target.value })}
+          />
 
-        {kind === "customer" && (
-          <>
-            <label className="select select-bordered flex items-center gap-2 w-full">
-              <span>🏢</span>
-              <select className="grow" required value={f.organization_id} onChange={set("organization_id")}>
-                <option value="">{orgs.isLoading ? "Loading organizations…" : "Select your organization"}</option>
-                {(orgs.data || []).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-              </select>
-            </label>
-            {orgs.data && orgs.data.length === 0 && <div className="text-xs text-warning">No organizations are available yet. Ask your provider to sign up first.</div>}
-          </>
-        )}
+          {kind === "customer" && (
+            <Select
+              label="Organization"
+              required
+              value={f.organization_id}
+              disabled={orgs.isLoading || orgs.isError}
+              onChange={(e) => setF({ ...f, organization_id: e.target.value })}
+              placeholder={
+                orgs.isLoading
+                  ? "Loading organizations…"
+                  : orgs.isError
+                  ? "Could not load organizations"
+                  : "Select your organization…"
+              }
+              options={(orgs.data || []).map((o) => ({ value: String(o.id), label: o.name }))}
+            />
+          )}
 
-        <label className="input input-bordered flex items-center gap-2 w-full"><span>🔒</span>
-          <input type={show ? "text" : "password"} className="grow" placeholder="Password (8–72 characters)" required minLength={8} maxLength={72} value={f.password} onChange={set("password")} />
-          <button type="button" className="btn btn-ghost btn-xs" onClick={() => setShow(!show)}>{show ? "Hide" : "Show"}</button></label>
-        {f.password && (
-          <div>
-            <progress className={`progress w-full ${LEVELS[score][1]}`} value={score} max="4" />
-            <div className="text-xs text-base-content/60">Strength: {LEVELS[score][0]}</div>
-          </div>
-        )}
-        <label className={`input input-bordered flex items-center gap-2 w-full ${f.confirm && !match ? "input-error" : match ? "input-success" : ""}`}><span>🔁</span>
-          <input type={show ? "text" : "password"} className="grow" placeholder="Confirm password" required value={f.confirm} onChange={set("confirm")} />
-          {f.confirm && <span>{match ? "✅" : "❌"}</span>}</label>
+          <Input
+            label="Password"
+            type={show ? "text" : "password"}
+            required
+            minLength={8}
+            maxLength={72}
+            leftIcon={<Lock className="size-4" />}
+            value={f.password}
+            onChange={(e) => setF({ ...f, password: e.target.value })}
+            rightElement={
+              <button
+                type="button"
+                onClick={() => setShow(!show)}
+                aria-label={show ? "Hide password" : "Show password"}
+                className="text-[#64748B] hover:text-[#0F172A] p-1 cursor-pointer"
+              >
+                {show ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
+              </button>
+            }
+          />
 
-        <label className="label cursor-pointer justify-start gap-2"><input type="checkbox" className="checkbox checkbox-sm" checked={terms} onChange={(e) => setTerms(e.target.checked)} /><span className="label-text">I agree to the terms and privacy policy</span></label>
-        <button className="btn btn-primary w-full" disabled={busy || !valid}>{busy && <span className="loading loading-spinner loading-sm" />} {kind === "customer" ? "Create account" : "Create organization"}</button>
-      </form>
-      <div className="flex justify-between text-sm mt-1">
-        <span>Have an account? <Link to="/login" className="link link-primary">Sign in</Link></span>
-        <Link to="/" className="link link-hover">← Home</Link>
+          {f.password && (
+            <div className="space-y-1">
+              <div className="h-1.5 w-full rounded-full bg-[#F1F5F9] overflow-hidden">
+                <div
+                  className={`h-full transition-all ${LEVELS[score][1]}`}
+                  style={{ width: `${(score / 4) * 100}%` }}
+                />
+              </div>
+              <div className="text-[11px] text-[#64748B]">Strength: {LEVELS[score][0]}</div>
+            </div>
+          )}
+
+          <Input
+            label="Confirm Password"
+            type={show ? "text" : "password"}
+            required
+            leftIcon={<Lock className="size-4" />}
+            error={f.confirm && !match ? "Passwords do not match" : undefined}
+            value={f.confirm}
+            onChange={(e) => setF({ ...f, confirm: e.target.value })}
+          />
+
+          <label className="inline-flex items-center gap-2 text-xs text-[#64748B] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={terms}
+              onChange={(e) => setTerms(e.target.checked)}
+              className="size-4 rounded border-[#E2E8F0] accent-[#2563EB]"
+            />
+            <span>I agree to the terms of service and privacy policy</span>
+          </label>
+
+          <Button type="submit" className="w-full" disabled={!valid} loading={busy}>
+            {kind === "customer" ? "Create Account" : "Create Organization"}
+          </Button>
+        </form>
+
+        <p className="text-center text-xs text-[#64748B]">
+          Already have an account?{" "}
+          <Link to="/login" className="font-semibold text-[#2563EB] hover:underline">
+            Sign in
+          </Link>
+        </p>
       </div>
     </AuthShell>
   );
