@@ -13,10 +13,11 @@ import {
   Sparkles,
   User,
 } from "lucide-react";
-import { notificationApi } from "../../api";
+import { notificationApi, searchApi } from "../../api";
 import { useAuth } from "../../context/AuthContext";
 import { ROLE, ROLE_LABEL } from "../../constants/enums";
 import { mockDb } from "../../data/mockStore";
+import { useDebounce } from "../../hooks/useDebounce";
 import { formatDateTime } from "../../utils/format";
 import { Dropdown, DropdownDivider, DropdownItem } from "../ui/Dropdown";
 import { SearchBar } from "../ui/SearchBar";
@@ -82,7 +83,9 @@ function Breadcrumbs() {
 }
 
 function GlobalSearch() {
+  const { isDemoMode } = useAuth();
   const [query, setQuery] = useState("");
+  const debouncedQuery = useDebounce(query.trim(), 220);
   const [open, setOpen] = useState(false);
   const boxRef = useRef(null);
   const navigate = useNavigate();
@@ -92,6 +95,9 @@ function GlobalSearch() {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         boxRef.current?.querySelector("input")?.focus();
+        setOpen(true);
+      } else if (e.key === "Escape") {
+        setOpen(false);
       }
     };
     const onClickOutside = (e) => {
@@ -105,7 +111,15 @@ function GlobalSearch() {
     };
   }, []);
 
-  const results = useMemo(() => {
+  const liveSearch = useQuery({
+    queryKey: ["global-search", debouncedQuery],
+    queryFn: () => searchApi.query(debouncedQuery),
+    enabled: !isDemoMode && debouncedQuery.length >= 1,
+    staleTime: 15_000,
+  });
+
+  const demoResults = useMemo(() => {
+    if (!isDemoMode) return [];
     const q = query.trim().toLowerCase();
     if (!q) return [];
     const s = mockDb.getState();
@@ -123,7 +137,9 @@ function GlobalSearch() {
       .slice(0, 2)
       .forEach((t) => out.push({ id: `t-${t.id}`, type: "Ticket", title: `#${t.id} ${t.subject}`, sub: t.customer_name, to: `/tickets/${t.id}` }));
     return out;
-  }, [query]);
+  }, [isDemoMode, query]);
+
+  const results = isDemoMode ? demoResults : liveSearch.data?.items || [];
 
   return (
     <div ref={boxRef} className="relative w-full max-w-xs hidden sm:block">
@@ -141,7 +157,9 @@ function GlobalSearch() {
       />
       {open && query.trim() && (
         <div className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded-xl border border-[#E2E8F0] bg-white p-1.5 shadow-lg">
-          {results.length === 0 ? (
+          {!isDemoMode && liveSearch.isFetching ? (
+            <div className="px-3 py-4 text-center text-xs text-[#64748B]">Searching…</div>
+          ) : results.length === 0 ? (
             <div className="px-3 py-4 text-center text-xs text-[#64748B]">
               No quick matches for &ldquo;{query}&rdquo;
             </div>

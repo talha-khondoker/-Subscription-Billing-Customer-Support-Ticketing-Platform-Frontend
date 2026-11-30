@@ -3,8 +3,9 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Lock, Mail, Sparkles } from "lucide-react";
 import toast from "react-hot-toast";
 import { useAuth } from "../../context/AuthContext";
+import { authApi } from "../../api";
 import AuthShell from "../../components/layout/AuthShell";
-import { Button, Input } from "../../components/ui";
+import { Button, Input, Modal } from "../../components/ui";
 import { errorMessage } from "../../utils/format";
 
 export default function Login() {
@@ -17,6 +18,15 @@ export default function Login() {
   const [caps, setCaps] = useState(false);
   const [busy, setBusy] = useState(false);
   const [shake, setShake] = useState(false);
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [resetEmail, setResetEmail] = useState("");
+  const [resetToken, setResetToken] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
+  const [showNewPwd, setShowNewPwd] = useState(false);
+  const [showConfirmNewPwd, setShowConfirmNewPwd] = useState(false);
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
 
   if (user) return <Navigate to="/dashboard" replace />;
 
@@ -44,6 +54,54 @@ export default function Login() {
     navigate("/dashboard");
   };
 
+  const openForgot = () => {
+    setResetEmail(email || "");
+    setResetToken("");
+    setNewPassword("");
+    setConfirmNewPassword("");
+    setResetSent(false);
+    setForgotOpen(true);
+  };
+
+  const requestReset = async (e) => {
+    e.preventDefault();
+    setResetBusy(true);
+    try {
+      const res = await authApi.forgotPassword({ email: resetEmail });
+      setResetSent(true);
+      if (res.reset_token) {
+        setResetToken(res.reset_token);
+        toast.success("Reset token generated. Enter your new password below.");
+      } else {
+        toast.success(res.message || "If that email exists, reset instructions were sent.");
+      }
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setResetBusy(false);
+    }
+  };
+
+  const completeReset = async (e) => {
+    e.preventDefault();
+    if (newPassword !== confirmNewPassword) {
+      toast.error("Passwords do not match");
+      return;
+    }
+    setResetBusy(true);
+    try {
+      await authApi.resetPassword({ token: resetToken, new_password: newPassword });
+      toast.success("Password reset! You can now sign in.");
+      setEmail(resetEmail);
+      setPassword("");
+      setForgotOpen(false);
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setResetBusy(false);
+    }
+  };
+
   return (
     <AuthShell title="Sign in" subtitle="Enter your credentials or preview the interactive demo workspace" shake={shake}>
       <form onSubmit={submit} className="space-y-4">
@@ -53,6 +111,7 @@ export default function Login() {
           required
           autoFocus
           autoComplete="username"
+          spellCheck={false}
           leftIcon={<Mail className="size-4" />}
           placeholder="you@company.com"
           value={email}
@@ -73,6 +132,7 @@ export default function Login() {
             <button
               type="button"
               onClick={() => setShow(!show)}
+              aria-pressed={show}
               aria-label={show ? "Hide password" : "Show password"}
               className="text-[#64748B] hover:text-[#0F172A] p-1 cursor-pointer"
             >
@@ -93,9 +153,13 @@ export default function Login() {
             />
             <span>Remember my email</span>
           </label>
-          <Link to="/" className="text-[#2563EB] hover:underline font-medium">
-            Back to home
-          </Link>
+          <button
+            type="button"
+            onClick={openForgot}
+            className="text-[#2563EB] hover:underline font-medium cursor-pointer"
+          >
+            Forgot password?
+          </button>
         </div>
 
         <Button type="submit" className="w-full" loading={busy}>
@@ -140,6 +204,108 @@ export default function Login() {
           Create an account
         </Link>
       </p>
+
+      <Modal
+        open={forgotOpen}
+        onClose={() => setForgotOpen(false)}
+        title="Reset your password"
+        subtitle={
+          resetToken
+            ? "Choose a new password for your account."
+            : "Enter your account email address to receive password reset instructions."
+        }
+      >
+        {!resetToken ? (
+          <form onSubmit={requestReset} className="space-y-4">
+            <Input
+              label="Email address"
+              type="email"
+              required
+              autoComplete="username"
+              spellCheck={false}
+              leftIcon={<Mail className="size-4" />}
+              placeholder="you@company.com"
+              value={resetEmail}
+              onChange={(e) => setResetEmail(e.target.value)}
+            />
+            {resetSent && (
+              <p className="text-xs text-[#64748B]">
+                If an account with that email exists, reset instructions have been prepared.
+              </p>
+            )}
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="secondary" onClick={() => setForgotOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" loading={resetBusy}>
+                Continue
+              </Button>
+            </div>
+          </form>
+        ) : (
+          <form onSubmit={completeReset} className="space-y-4">
+            <Input
+              label="New Password"
+              type={showNewPwd ? "text" : "password"}
+              required
+              autoComplete="new-password"
+              minLength={8}
+              maxLength={72}
+              leftIcon={<Lock className="size-4" />}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              rightElement={
+                <button
+                  type="button"
+                  onClick={() => setShowNewPwd(!showNewPwd)}
+                  aria-pressed={showNewPwd}
+                  aria-label={showNewPwd ? "Hide new password" : "Show new password"}
+                  className="text-[#64748B] hover:text-[#0F172A] p-1 cursor-pointer"
+                >
+                  {showNewPwd ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
+                </button>
+              }
+            />
+            <Input
+              label="Confirm New Password"
+              type={showConfirmNewPwd ? "text" : "password"}
+              required
+              autoComplete="new-password"
+              leftIcon={<Lock className="size-4" />}
+              error={confirmNewPassword && newPassword !== confirmNewPassword ? "Passwords do not match" : undefined}
+              value={confirmNewPassword}
+              onChange={(e) => setConfirmNewPwd(e.target.value)}
+              rightElement={
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmNewPwd(!showConfirmNewPwd)}
+                  aria-pressed={showConfirmNewPwd}
+                  aria-label={showConfirmNewPwd ? "Hide confirm password" : "Show confirm password"}
+                  className="text-[#64748B] hover:text-[#0F172A] p-1 cursor-pointer"
+                >
+                  {showConfirmNewPwd ? (
+                    <EyeOff className="size-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="size-4" aria-hidden="true" />
+                  )}
+                </button>
+              }
+            />
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="secondary" onClick={() => setForgotOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                loading={resetBusy}
+                disabled={newPassword.length < 8 || newPassword !== confirmNewPassword}
+              >
+                Reset Password
+              </Button>
+            </div>
+          </form>
+        )}
+      </Modal>
     </AuthShell>
   );
 }

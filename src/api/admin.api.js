@@ -178,3 +178,7 @@ export const adminToolsApi = {
     return data(api.post(`${V1}/admin/jobs/run-sla-check`));
   },
 };
+
+export const searchApi = {
+  query: (q) => data(api.get(`${V1}/search`, { params: { q } })),
+};

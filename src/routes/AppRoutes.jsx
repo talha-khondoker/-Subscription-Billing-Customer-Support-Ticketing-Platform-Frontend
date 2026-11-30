@@ -1,33 +1,40 @@
+import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
 import ProtectedRoute from "../components/common/ProtectedRoute";
 import DashboardLayout from "../layouts/DashboardLayout";
+import { Loading } from "../components/ui";
 import { ROLE } from "../constants/enums";
-import Home from "../pages/home/Home";
-import Login from "../pages/auth/Login";
-import Register from "../pages/auth/Register";
-import Dashboard from "../pages/dashboard/Dashboard";
-import Plans from "../pages/billing/Plans";
-import Subscriptions from "../pages/billing/Subscriptions";
-import { InvoiceList, InvoiceDetail } from "../pages/billing/Invoices";
-import Payments from "../pages/billing/Payments";
-import { TicketList, NewTicket } from "../pages/support/Tickets";
-import TicketDetail from "../pages/support/TicketDetail";
-import Notifications from "../pages/support/Notifications";
-import { CustomerList, CustomerDetail } from "../pages/admin/Customers";
-import UsersPage from "../pages/admin/Agents";
-import SlaPolicies from "../pages/admin/SlaPolicies";
-import AuditLogs from "../pages/admin/AuditLogs";
-import AdminTools from "../pages/admin/AdminTools";
-import Reports from "../pages/analytics/Reports";
-import Organizations from "../pages/platform/Organizations";
-import SettingsPage from "../pages/account/Profile";
-import NotFound from "../pages/errors/NotFound";
+
+const Home = lazy(() => import("../pages/home/Home"));
+const Login = lazy(() => import("../pages/auth/Login"));
+const Register = lazy(() => import("../pages/auth/Register"));
+const Dashboard = lazy(() => import("../pages/dashboard/Dashboard"));
+const Plans = lazy(() => import("../pages/billing/Plans"));
+const Subscriptions = lazy(() => import("../pages/billing/Subscriptions"));
+const InvoiceList = lazy(() => import("../pages/billing/Invoices").then((m) => ({ default: m.InvoiceList })));
+const InvoiceDetail = lazy(() => import("../pages/billing/Invoices").then((m) => ({ default: m.InvoiceDetail })));
+const Payments = lazy(() => import("../pages/billing/Payments"));
+const TicketList = lazy(() => import("../pages/support/Tickets").then((m) => ({ default: m.TicketList })));
+const NewTicket = lazy(() => import("../pages/support/Tickets").then((m) => ({ default: m.NewTicket })));
+const TicketDetail = lazy(() => import("../pages/support/TicketDetail"));
+const Notifications = lazy(() => import("../pages/support/Notifications"));
+const CustomerList = lazy(() => import("../pages/admin/Customers").then((m) => ({ default: m.CustomerList })));
+const CustomerDetail = lazy(() => import("../pages/admin/Customers").then((m) => ({ default: m.CustomerDetail })));
+const UsersPage = lazy(() => import("../pages/admin/Agents"));
+const SlaPolicies = lazy(() => import("../pages/admin/SlaPolicies"));
+const AuditLogs = lazy(() => import("../pages/admin/AuditLogs"));
+const AdminTools = lazy(() => import("../pages/admin/AdminTools"));
+const Reports = lazy(() => import("../pages/analytics/Reports"));
+const Organizations = lazy(() => import("../pages/platform/Organizations"));
+const SettingsPage = lazy(() => import("../pages/account/Profile"));
+const NotFound = lazy(() => import("../pages/errors/NotFound"));
 
 const { SUPER_ADMIN, ORG_ADMIN, AGENT, CUSTOMER } = ROLE;
 
 export default function AppRoutes() {
   return (
-    <Routes>
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><Loading /></div>}>
+      <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
@@ -77,6 +84,7 @@ export default function AppRoutes() {
       </Route>
 
       <Route path="*" element={<NotFound />} />
-    </Routes>
+      </Routes>
+    </Suspense>
   );
 }

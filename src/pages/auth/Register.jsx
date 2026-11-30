@@ -39,6 +39,7 @@ export default function Register() {
     organization_name: "",
   });
   const [show, setShow] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [terms, setTerms] = useState(false);
   const [busy, setBusy] = useState(false);
   const [shake, setShake] = useState(false);
@@ -128,6 +129,8 @@ export default function Register() {
             label="Email Address"
             type="email"
             required
+            autoComplete="username"
+            spellCheck={false}
             leftIcon={<Mail className="size-4" />}
             value={f.email}
             onChange={(e) => setF({ ...f, email: e.target.value })}
@@ -155,6 +158,7 @@ export default function Register() {
             label="Password"
             type={show ? "text" : "password"}
             required
+            autoComplete="new-password"
             minLength={8}
             maxLength={72}
             leftIcon={<Lock className="size-4" />}
@@ -164,6 +168,7 @@ export default function Register() {
               <button
                 type="button"
                 onClick={() => setShow(!show)}
+                aria-pressed={show}
                 aria-label={show ? "Hide password" : "Show password"}
                 className="text-[#64748B] hover:text-[#0F172A] p-1 cursor-pointer"
               >
@@ -186,12 +191,28 @@ export default function Register() {
 
           <Input
             label="Confirm Password"
-            type={show ? "text" : "password"}
+            type={showConfirm ? "text" : "password"}
             required
+            autoComplete="new-password"
             leftIcon={<Lock className="size-4" />}
             error={f.confirm && !match ? "Passwords do not match" : undefined}
             value={f.confirm}
             onChange={(e) => setF({ ...f, confirm: e.target.value })}
+            rightElement={
+              <button
+                type="button"
+                onClick={() => setShowConfirm(!showConfirm)}
+                aria-pressed={showConfirm}
+                aria-label={showConfirm ? "Hide confirm password" : "Show confirm password"}
+                className="text-[#64748B] hover:text-[#0F172A] p-1 cursor-pointer"
+              >
+                {showConfirm ? (
+                  <EyeOff className="size-4" aria-hidden="true" />
+                ) : (
+                  <Eye className="size-4" aria-hidden="true" />
+                )}
+              </button>
+            }
           />
 
           <label className="inline-flex items-center gap-2 text-xs text-[#64748B] cursor-pointer">

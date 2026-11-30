@@ -29,6 +29,8 @@ export const authApi = {
     if (demoStore.isDemo()) return Promise.resolve({ ok: true });
     return data(api.post(`${V1}/auth/change-password`, body));
   },
+  forgotPassword: (body) => data(api.post(`${V1}/auth/forgot-password`, body)),
+  resetPassword: (body) => data(api.post(`${V1}/auth/reset-password`, body)),
 };
 
 export const orgApi = {
