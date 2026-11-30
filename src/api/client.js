@@ -16,7 +16,12 @@ export const demoStore = {
   isDemo: () => !!localStorage.getItem(DEMO_ROLE_KEY),
 };
 
-const API_BASE_URL = (import.meta.env.VITE_API_URL || "").trim().replace(/\/+$/, "");
+const DEFAULT_PROD_API_URL = "https://subscription-billing-customer-support-466f.onrender.com";
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || (import.meta.env.PROD ? DEFAULT_PROD_API_URL : "")
+)
+  .trim()
+  .replace(/\/+$/, "");
 
 const api = axios.create({
   baseURL: API_BASE_URL,
