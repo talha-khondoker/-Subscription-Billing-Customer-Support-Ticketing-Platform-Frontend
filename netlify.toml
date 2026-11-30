@@ -3,7 +3,7 @@
   publish = "dist"
 
 [build.environment]
-  VITE_API_URL = "https://subscription-billing-customer-support.onrender.com"
+  VITE_API_URL = "https://subscription-billing-customer-support-466f.onrender.com"
   VITE_CURRENCY = "USD"
 
 [[redirects]]
