@@ -1,6 +1,4 @@
 Subscription-Billing-Customer-Support-Ticketing-Platform-Frontend/
-├── public/
-│   └── _redirects           # Netlify SPA fallback
 ├── src/
 │   ├── api/                 # Modular Axios API clients by domain
 │   │   ├── admin.api.js
@@ -65,9 +63,9 @@ Subscription-Billing-Customer-Support-Ticketing-Platform-Frontend/
 ├── .gitignore
 ├── Dockerfile
 ├── index.html
-├── netlify.toml
 ├── nginx.conf
 ├── package.json
 ├── README.md
 ├── STRUCTURE.txt
+├── vercel.json
 └── vite.config.js

@@ -8,8 +8,6 @@ Multi-tenant Subscription Billing & Customer Support Ticketing web application b
 
 ```text
 frontend/
-├── public/
-│   └── _redirects           # Netlify SPA fallback (/* /index.html 200)
 ├── src/
 │   ├── api/                 # Axios client + domain API modules
 │   │   ├── admin.api.js
@@ -35,10 +33,10 @@ frontend/
 ├── .gitignore
 ├── Dockerfile
 ├── index.html
-├── netlify.toml
 ├── nginx.conf
 ├── package.json
 ├── STRUCTURE.txt
+├── vercel.json
 └── vite.config.js
 ```
 
@@ -69,9 +67,9 @@ Start the FastAPI backend on `http://localhost:8000` first. Vite proxies `/api` 
 
 ## Production Build & Deployment
 
-### Netlify
-- `netlify.toml` and `public/_redirects` configure `npm run build` (`dist/`) and SPA fallback routing (`/* /index.html 200`).
-- Set `VITE_API_URL` in Netlify Environment Variables, and ensure the backend `CORS_ORIGINS` includes your Netlify origin.
+### Vercel
+- `vercel.json` configures SPA fallback routing (`/(.*) -> /index.html`) for `npm run build` (`dist/`).
+- Set `VITE_API_URL` in Vercel Environment Variables, and ensure the backend `CORS_ORIGINS` includes your Vercel origin.
 
 ### Docker
 ```bash
